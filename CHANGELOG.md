@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 - 2026-12-11
+
+- Automated patch release from main.
+
 ## 0.1.4 - 2026-10-09
 
 - Name Jev in the package description and README, and retag the package for pub.dev discovery.
