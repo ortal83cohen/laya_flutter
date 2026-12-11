@@ -185,6 +185,69 @@ void main() {
     },
   );
 
+  for (final bool useDefaultCache in <bool>[false, true]) {
+    final String source = useDefaultCache ? 'default cache' : 'local bundle';
+    test('$source rejects invalid config before session open', () async {
+      final Directory directory = await Directory.systemTemp.createTemp(
+        'laya_invalid_config_',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      if (useDefaultCache) {
+        await _writeCompleteArtifacts(directory);
+      } else {
+        await _writeLocalArtifacts(directory);
+      }
+
+      var downloadCalls = 0;
+      Future<void> mustNotDownload(Directory _) async {
+        downloadCalls += 1;
+        throw StateError('download should not run');
+      }
+
+      var sessionCalls = 0;
+      Future<OrtSession> mustNotOpen(String _) async {
+        sessionCalls += 1;
+        throw StateError('session should not open');
+      }
+
+      final File config = File(
+        '${directory.path}/${CheckpointStore.rlAgentConfigFileName}',
+      );
+      const Map<String, Object> invalidConfig = <String, Object>{
+        'option_layout': 'parallel',
+        'temperature': <int>[1, 1],
+        'temperature_by_options': <int>[1, 2, 3],
+      };
+      for (final MapEntry<String, Object> field in invalidConfig.entries) {
+        await config.writeAsString(
+          jsonEncode(<String, Object>{field.key: field.value}),
+        );
+        final Future<LoadedRuntime> open = useDefaultCache
+            ? LayaFlutter.open(
+                directory,
+                download: mustNotDownload,
+                createSession: mustNotOpen,
+              )
+            : LayaFlutter.openLocalBundle(
+                directory,
+                createSession: mustNotOpen,
+              );
+        await expectLater(
+          open,
+          throwsA(
+            isA<StateError>().having(
+              (StateError e) => e.message,
+              'message',
+              contains('${field.key} must be '),
+            ),
+          ),
+        );
+      }
+      expect(downloadCalls, 0);
+      expect(sessionCalls, 0);
+    });
+  }
+
   test('local bundle uses its graph and rejects incompatible names', () async {
     final Directory bundle = await Directory.systemTemp.createTemp(
       'laya_local_contract_',
@@ -291,8 +354,7 @@ Future<void> _writeLocalArtifacts(Directory directory) async {
   await File('${directory.path}/laya.onnx').writeAsBytes(<int>[1]);
   await File('${directory.path}/tokenizer.json').writeAsString(_testTokenizer);
   await File('${directory.path}/rl_agent_config.json').writeAsString(
-    '{"temperature":[1.0,1.0,1.0],"temperature_by_options":{},'
-    '"max_len":128,"head_max_len":64}',
+    '{"option_layout":"sequential","max_len":128,"head_max_len":64}',
   );
 }
 
@@ -316,6 +378,8 @@ Future<void> _writeCompleteArtifacts(Directory directory) async {
         '{"temperature":[1.0,1.0,1.0],"temperature_by_options":{},'
         '"max_len":512,"head_max_len":192}',
       );
+    } else if (name == CheckpointStore.tokenizerFileName) {
+      await File('${directory.path}/$name').writeAsString(_testTokenizer);
     } else {
       await File('${directory.path}/$name').writeAsString('{}');
     }

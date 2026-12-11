@@ -1,0 +1,34 @@
+id: "0021-decision-stack-alignment"
+title: "Align the offline decision stack with recent upstream changes"
+route: full
+phase: done
+round: 1
+verdict: PASS
+owner_agent: main-agent
+created: "2026-12-11"
+updated: "2026-12-11"
+blockers: [ ]
+followups:
+  - summary: "Run the frozen multilingual Python Laya 0.6.0 and Flutter fixture comparison with the updated runtime on an Xcode host and validate native device launches."
+    owner: "unassigned"
+  - summary: "Measure MediaPipe on the same checkpoint and reference devices before reconsidering the runtime default."
+    owner: "unassigned"
+  - summary: "Complete the pinned Snake export and paired gameplay verification on the 40 by 40 board."
+    owner: "unassigned"
+decisions:
+  - round: 1
+    verdict: PASS
+    action: revise-research
+    reason: "Research F-001: linked the baseline suite output in the validation report."
+  - round: 1
+    verdict: CONDITIONAL
+    action: revise-plan
+    reason: "Plan F-001: explicitly verify wrong-digest host and existing artifacts and retry an interrupted partial repair before accepting any warm-cache hit."
+  - round: 1
+    verdict: PASS
+    action: annotate-only
+    reason: "Implementation review passed all four criteria. The headless Chrome hot-restart assertion reproduced on the pre-change project and is recorded in verification.md."
+escalations: [ ]
+goal_check: SC-002
+compound: skipped
+compound_reason: "The repair and pinned-runtime checks and their reasons are recoverable from the implementation, tests, and current product documentation."

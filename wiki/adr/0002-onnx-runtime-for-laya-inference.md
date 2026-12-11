@@ -3,7 +3,7 @@ id: adr-0002-onnx-runtime-for-laya-inference
 title: "ADR 0002: Use ONNX Runtime for offline Laya inference"
 status: active
 owner: unassigned
-last_verified: 2026-09-27
+last_verified: 2026-12-11
 applies_to: ["lib/**", "pubspec.yaml", "integration_test/**"]
 summary: Offline Laya inference runs on ONNX Runtime, not LiteRT or ExecuTorch, so Flutter can reuse the upstream ONNX agent graph contract.
 ---
@@ -46,11 +46,12 @@ Export to `.pte` and run through a Flutter ExecuTorch binding.
 
 Chosen option: ONNX Runtime via `flutter_onnxruntime`.
 
-It is the only compared option with an upstream consumer, published ModernBERT/mmBERT-plus-head
-exports, measured logit parity, and official coverage of Android, iOS, desktop, and web. LiteRT and
-ExecuTorch can cover those platforms in principle, but neither had a published Laya artifact or
-parity evidence when this decision was made. Core ML and MLX were not viable because they cannot
-satisfy Android with the same engine.
+It is the compared option with an upstream consumer, published ModernBERT/mmBERT-plus-head exports,
+and reported logit-parity evidence. The Flutter plugin publishes support for Android, iOS, desktop,
+and web, but this is platform support information rather than verified Laya inference coverage on
+every platform. LiteRT and ExecuTorch can cover multiple platforms in principle, but neither had a
+published Laya artifact or parity evidence when this decision was made. Core ML and MLX were not
+viable because they cannot satisfy Android with the same engine.
 
 ## Consequences
 
@@ -58,6 +59,11 @@ satisfy Android with the same engine.
   logit parity; one engine story for SC-006 extras.
 - Negative: F32 ONNX graphs are larger than fp16 safetensors; Flutter depends on a community ORT
   plugin; quantized graphs remain unresolved.
+- The current plugin floor is `flutter_onnxruntime` `^1.10.0`. This is a dependency and manifest
+  decision; Apple build, native inference and device parity remain unverified. The work item records
+  the available verification and outstanding native coverage.
+- MediaPipe Decision Maker remains an evaluated candidate, not the selected runtime. Reconsider only
+  with same-checkpoint decision parity, offline loading evidence, and paired device measurements.
 
 ## Confirmation
 
@@ -97,4 +103,5 @@ that opens a session without `OnnxRuntime().createSession`.
 
 - `wiki/work/0002-offline-predict/research/runtime.md`
 - `wiki/product/offline-multilingual-onnx.md`
+- `wiki/work/0021-decision-stack-alignment/00-research.md` and `verification.md`
 - Upstream `scripts/export_onnx.py` and `laya/onnx_agent.py` on NandhaKishorM/laya

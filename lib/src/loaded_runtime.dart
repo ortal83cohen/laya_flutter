@@ -216,33 +216,45 @@ Map<String, LayaQuestion> normalizeQuestions(Object questions) {
 })
 readAgentConfig(File rlAgentConfigFile) {
   final Object? decoded = jsonDecode(rlAgentConfigFile.readAsStringSync());
-  if (decoded is! Map) {
+  if (decoded is! Map<String, Object?>) {
     throw StateError('rl_agent_config.json must be a JSON object');
   }
-  final Object? rawTemp = decoded['temperature'];
-  final List<double> temperature;
-  if (rawTemp is List && rawTemp.length == 3) {
-    temperature = <double>[
-      for (final Object? t in rawTemp) (t as num).toDouble(),
-    ];
-  } else {
-    temperature = <double>[1.0, 1.0, 1.0];
+  if (decoded.containsKey('option_layout') &&
+      decoded['option_layout'] != 'sequential') {
+    throw StateError('option_layout must be "sequential"');
   }
-  final Object? rawByOpts = decoded['temperature_by_options'];
-  final Map<String, double> temperatureByOptions = <String, double>{};
-  if (rawByOpts is Map) {
-    for (final MapEntry<dynamic, dynamic> e in rawByOpts.entries) {
-      temperatureByOptions[e.key.toString()] = (e.value as num).toDouble();
-    }
+  final Object? rawTemp = decoded.containsKey('temperature')
+      ? decoded['temperature']
+      : const <double>[1.0, 1.0, 1.0];
+  if (rawTemp is! List<Object?> || rawTemp.length != 3) {
+    throw StateError('temperature must be an array of three entries');
+  }
+  final Object? rawByOpts = decoded.containsKey('temperature_by_options')
+      ? decoded['temperature_by_options']
+      : const <String, Object?>{};
+  if (rawByOpts is! Map<String, Object?>) {
+    throw StateError('temperature_by_options must be a JSON object');
   }
   final int maxLen = (decoded['max_len'] as num?)?.toInt() ?? 512;
   final int headMaxLen = (decoded['head_max_len'] as num?)?.toInt() ?? 192;
   return (
-    temperature: temperature,
-    temperatureByOptions: temperatureByOptions,
+    temperature: <double>[for (final Object? t in rawTemp) _readTemperature(t)],
+    temperatureByOptions: <String, double>{
+      for (final MapEntry<String, Object?> entry in rawByOpts.entries)
+        entry.key: _readTemperature(entry.value),
+    },
     maxLen: maxLen,
     headMaxLen: headMaxLen,
   );
+}
+
+double _readTemperature(Object? value) {
+  final num? numeric = switch (value) {
+    num() => value,
+    String() => double.tryParse(value),
+    _ => null,
+  };
+  return clampTemperature(numeric);
 }
 
 /// Encoder stub for validation-only runtimes; never used for tokenization.

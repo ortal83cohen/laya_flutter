@@ -28,9 +28,10 @@ environment:
   flutter: ">=3.47.0"
 
 dependencies:
+  crypto: ^3.0.7
   flutter:
     sdk: flutter
-  flutter_onnxruntime: ^1.8.5
+  flutter_onnxruntime: ^1.10.0
   hf_tokenizers: ^1.2.2
 
 dev_dependencies:

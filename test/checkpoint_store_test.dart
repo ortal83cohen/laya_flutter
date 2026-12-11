@@ -94,6 +94,8 @@ void main() {
 
   test('second call with complete directory skips download even when it would throw', () async {
     await writeCompleteArtifacts(cache);
+    final File graph = File('${cache.path}/${CheckpointStore.onnxFileName}');
+    final DateTime originalModified = await graph.lastModified();
     var downloadCalls = 0;
     final store = CheckpointStore(
       cacheDirectory: cache,
@@ -106,6 +108,28 @@ void main() {
     await store.ensureLocal();
 
     expect(downloadCalls, 0);
+    expect(await store.isComplete(), isTrue);
+    expect(await graph.lastModified(), originalModified);
+    expect(
+      await cache.list().length,
+      CheckpointStore.requiredArtifactNames.length,
+    );
+  });
+
+  test('an empty companion is incomplete and is repaired', () async {
+    await writeCompleteArtifacts(cache);
+    final File companion = File(
+      '${cache.path}/${CheckpointStore.tokenizerConfigFileName}',
+    );
+    await companion.writeAsString('');
+
+    final CheckpointStore store = CheckpointStore(
+      cacheDirectory: cache,
+      download: (_) => companion.writeAsString('{}'),
+    );
+
+    expect(await store.isComplete(), isFalse);
+    await store.ensureLocal();
     expect(await store.isComplete(), isTrue);
   });
 
